@@ -218,6 +218,8 @@ from .utils import (
 from .window import CommandOutput, CwdRequest, Window, global_watchers
 
 if TYPE_CHECKING:
+    from kittens.choose_from_list.main import ListEntry
+
     from .domain_startup import ConnectOnReopen
     from .domain_startup import Request as ConnectRequest
     from .fast_data_types import OSWindowSize
@@ -4669,6 +4671,37 @@ class Boss:
         )
         return q if isinstance(q, Window) else None
 
+    def choose_from_list(
+        self,
+        title: str,
+        entries: Iterable['ListEntry'],
+        callback: Callable[[str | None], None],  # receives the chosen id or None if canceled
+        selected: str = '',  # initial selection by id (defaults to the first entry)
+        window: Window | None = None,  # target window (defaults to the active window)
+    ) -> None:
+        from kittens.choose_from_list.main import serialize_list
+
+        from .popups import popup_for_kitten
+
+        ans: str | None = None
+
+        def done(data: dict[str, Any], target_window_id: int, self: Boss) -> None:
+            nonlocal ans
+            ans = data['id']
+
+        def done2(target_window_id: int, self: Boss) -> None:
+            callback(ans)
+
+        self.run_kitten_with_metadata(
+            'choose-from-list',
+            input_data=serialize_list(title, entries, selected),
+            window=window,
+            custom_callback=done,
+            action_on_removal=done2,
+            floating=popup_for_kitten(),
+            float_over_tab=True,
+        )
+
     @ac('session', 'Switch to the specified session, creating it if not already present. See :ref:`goto_session`.')
     def goto_session(self, *cmdline: str) -> None:
         goto_session(self, cmdline)
@@ -4816,6 +4849,45 @@ class Boss:
             'Choose a tab to switch to',
             ((None, f'Current tab: {format_tab_title(t)}') if t is ct else (t.id, format_tab_title(t)) for t in self.all_tabs),
             chosen,
+        )
+
+    @ac(
+        'tab',
+        """
+        Switch to a tab by typing part of its title or its number in the list
+
+        The popup (:doc:`/kittens/choose-from-list`) lists tabs from all OS windows,
+        most recently used first. Press :kbd:`Enter` to switch back to the previous
+        tab, which is already selected.
+
+        To open the popup with F1::
+
+            map f1 find_tab
+        """,
+    )
+    def find_tab(self) -> None:
+        from kittens.choose_from_list.main import ListEntry
+
+        w = self.window_for_dispatch or self.active_window
+        ct = w.tabref() if w else None
+        # The current tab first, then the others by most recent use
+        tabs = sorted(self.all_tabs, key=lambda t: (t is ct, max((w.last_focused_at for w in t), default=0)), reverse=True)
+        previous = next((t for t in tabs if t is not ct), ct)
+
+        def chosen(ans: str | None) -> None:
+            if ans is None or (tab := self.tab_for_id(int(ans))) is None:
+                return
+            if (window := tab.active_window) is None:
+                tab.make_active()
+            else:
+                self.set_active_window(window, switch_os_window_if_needed=True)
+
+        self.choose_from_list(
+            _('Find a tab to switch to'),
+            [ListEntry(str(t.id), t.effective_title, label=str(num), mark=_('current') if t is ct else '') for num, t in enumerate(tabs, 1)],
+            chosen,
+            selected=str(previous.id) if previous else '',
+            window=w,
         )
 
     @ac(

@@ -178,6 +178,10 @@ Detailed list of changes
 
 - Lower latency and CPU use, smoother OS window resizing
 
+- A new action :ac:`find_tab` to switch to a tab in any OS window by typing part
+  of its title or its number, using the new :doc:`choose-from-list kitten
+  </kittens/choose-from-list>`
+
 - :ac:`select_tab` and the other actions that show a list to choose from: Show
   the list 100 ms sooner, by not starting Python for it
 
