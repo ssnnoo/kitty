@@ -17,6 +17,7 @@ Extend with kittens
    kittens/quick-access-terminal
    kittens/choose-files
    kittens/choose-app
+   kittens/choose-from-list
    kittens/dnd
    kittens/panel
    kittens/remote_file

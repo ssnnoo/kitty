@@ -10,6 +10,7 @@ import (
 	"github.com/kovidgoyal/kitty/kittens/choose_app"
 	"github.com/kovidgoyal/kitty/kittens/choose_files"
 	"github.com/kovidgoyal/kitty/kittens/choose_fonts"
+	"github.com/kovidgoyal/kitty/kittens/choose_from_list"
 	"github.com/kovidgoyal/kitty/kittens/clipboard"
 	"github.com/kovidgoyal/kitty/kittens/command_palette"
 	"github.com/kovidgoyal/kitty/kittens/desktop_ui"
@@ -88,6 +89,7 @@ var entry_points = []entry_point{
 	{"choose-fonts", choose_fonts.EntryPoint},
 	{"choose-files", choose_files.EntryPoint},
 	{"choose-app", choose_app.EntryPoint},
+	{"choose-from-list", choose_from_list.EntryPoint},
 	{"command-palette", command_palette.EntryPoint},
 	{"query-terminal", query_terminal.EntryPoint},
 	{"__benchmark__", benchmark.EntryPoint},
